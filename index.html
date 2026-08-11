@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CBT対策アプリ 🦷</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            background: #f0f4f8;
+            color: #333;
+        }
+        header {
+            background: linear-gradient(135deg, #2196F3, #1565C0);
+            color: white;
+            padding: 16px;
+            text-align: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+        header h1 { font-size: 1.3rem; }
+        nav {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px;
+            background: white;
+            border-bottom: 2px solid #e0e0e0;
+            position: sticky;
+            top: 56px;
+            z-index: 99;
+        }
+        nav button {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            background: #e3f2fd;
+            color: #1565C0;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+        nav button.active {
+            background: #1565C0;
+            color: white;
+        }
+        .page { display: none; padding: 16px; }
+        .page.active { display: block; }
+
+        /* 進捗ページ */
+        .progress-summary {
+            background: white;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        .progress-bar-wrap {
+            background: #e0e0e0;
+            border-radius: 10px;
+            height: 14px;
+            margin: 10px 0;
+            overflow: hidden;
+        }
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #42a5f5, #1565C0);
+            border-radius: 10px;
+            transition: width 0.4s;
+        }
+        .section-card {
+            background: white;
+            border-radius: 12px;
+            margin-bottom: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            overflow: hidden;
+        }
+        .section-header {
+            padding: 14px 16px;
+            font-weight: bold;
+            font-size: 1rem;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #e3f2fd;
+            color: #1565C0;
+        }
+        .section-header .arrow { transition: transform 0.3s; }
+        .section-header.open .arrow { transform: rotate(180deg); }
+        .chapter-list { display: none; padding: 8px 0; }
+        .chapter-list.open { display: block; }
+        .chapter-item {
+            display: flex;
+            align-items: center;
+            padding: 10px 16px;
+            border-bottom: 1px solid #f0f0f0;
+            gap: 12px;
+        }
+        .chapter-item:last-child { border-bottom: none; }
+        .chapter-item input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            accent-color: #1565C0;
+        }
+        .chapter-item label {
+            font-size: 0.9rem;
+            cursor: pointer;
+            flex: 1;
+        }
+        .chapter-item.done label {
+            text-decoration: line-through;
+            color: #aaa;
+        }
+
+        /* 間違い問題ページ */
+        .add-form {
+            background: white;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        .add-form h3 { margin-bottom: 12px; color: #1565C0; }
+        .form-group { margin-bottom: 12px; }
+        .form-group label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: bold;
+            margin-bottom: 4px;
+            color: #555;
+        }
+        .form-group input, .form-group textarea, .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-family: inherit;
+        }
+        .form-group textarea { height: 80px; resize: vertical; }
+        .btn-primary {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #2196F3, #1565C0);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .wrong-list { margin-top: 8px; }
+        .wrong-card {
+            background: white;
+            border-radius: 12px;
+            padding: 14px;
+            margin-bottom: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            border-left: 4px solid #ef5350;
+        }
+        .wrong-card .q-num {
+            font-size: 0.8rem;
+            color: #ef5350;
+            font-weight: bold;
+        }
+        .wrong-card .q-text {
+            margin: 6px 0;
+            font-size: 0.9rem;
+        }
+        .wrong-card .a-text {
+            font-size: 0.85rem;
+            color: #388e3c;
+            background: #e8f5e9;
+            padding: 6px 10px;
+            border-radius: 6px;
+        }
+        .wrong-card .card-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        .btn-delete {
+            padding: 6px 14px;
+            background: #ffebee;
+            color: #ef5350;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            cursor: pointer;
+        }
+        .btn-mastered {
+            padding: 6px 14px;
+            background: #e8f5e9;
+            color: #388e3c;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            cursor: pointer;
+        }
+        .filter-bar {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+        .filter-btn {
+            padding: 6px 14px;
+            border: 1px solid #ddd;
+            border-radius: 20px;
+            background: white;
+            font-size: 0.8rem;
+            cursor: pointer;
+        }
+        .filter-btn.active {
+            background: #1565C0;
+            color: white;
+            border-color: #1565C0;
+        }
+        .badge {
+            display: inline-block;
+            background: #ef5350;
+            color: white;
+            border-radius: 10px;
+            padding: 2px 8px;
+            font-size: 0.75rem;
+            margin-left: 6px;
+        }
+        .empty-msg {
+            text-align: center;
+            color: #aaa;
+            padding: 32px;
+            font-size: 0.9rem;
+        }
+
+        /* 復習ページ */
+        .review-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            text-align: center;
+        }
+        .review-card .q-label {
+            font-size: 0.8rem;
+            color: #888;
+            margin-bottom: 8px;
+        }
+        .review-card .q-body {
+            font-size: 1rem;
+            font-weight: bold;
+            margin-bottom: 16px;
+            line-height: 1.5;
+        }
+        .btn-show-answer {
+            padding: 10px 24px;
+            background: #ff9800;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            cursor: pointer;
+        }
+        .answer-box {
+            display: none;
+            margin-top: 14px;
+            background: #e8f5e9;
+            border-radius: 8px;
+            padding: 12px;
+            color: #388e3c;
+            font-size: 0.9rem;
+            text-align: left;
+        }
+        .review-nav {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+            margin-top: 12px;
+        }
+        .btn-nav {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            background: #e3f2fd;
+            color: #1565C0;
+            font-weight: bold;
+        }
+        .review-progress {
+            text-align: center;
+            color: #888;
+            font-size: 0.85rem;
+            margin-bottom: 12px;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>🦷 CBT対策アプリ</h1>
+</header>
+
+<nav>
+    <button class="active" onclick="showPage('progress')">📊 進捗</button>
+    <button onclick="showPage('wrong')">❌ 間違い</button>
+    <button onclick="showPage('review')">🔁 復習</button>
+</nav>
+
+<div id="progress" class="page active">
+    <div class="progress-summary">
+        <h2 style="font-size:1rem; margin-bottom:8px;">📊 全体の進捗</h2>
+        <div class="progress-bar-wrap">
+            <div class="progress-bar" id="totalBar" style="width:0%"></div>
+        </div>
+        <div id="totalText" style="font-size:0.85rem; color:#555; text-align:right;">0 / 0 章完了</div>
+    </div>
+    <div id="chapterSections"></div>
+</div>
+
+<div id="wrong" class="page">
+    <div class="add-form">
+        <h3>➕ 間違い問題を追加</h3>
+        <div class="form-group">
+            <label>問題番号</label>
+            <input type="text" id="qNum" placeholder="例：第1回 問45">
+        </div>
+        <div class="form-group">
+            <label>問題文</label>
+            <textarea id="qText" placeholder="問題文を入力..."></textarea>
+        </div>
+        <div class="form-group">
+            <label>正解・解説</label>
+            <textarea id="aText" placeholder="正解や解説を入力..."></textarea>
+        </div>
+        <button class="btn-primary" onclick="addWrong()">➕ 追加する</button>
+    </div>
+
+    <div class="filter-bar">
+        <button class="filter-btn active" onclick="setFilter('all', this)">すべて</button>
+        <button class="filter-btn" onclick="setFilter('active', this)">未習得</button>
+        <button class="filter-btn" onclick="setFilter('mastered', this)">習得済み</button>
+    </div>
+
+    <div class="wrong-list" id="wrongList"></div>
+</div>
+
+<div id="review" class="page">
+    <div class="review-progress" id="reviewProgress"></div>
+    <div id="reviewContainer"></div>
+    <div class="review-nav">
+        <button class="btn-nav" onclick="prevReview()">◀ 前へ</button>
+        <button class="btn-nav" onclick="nextReview()">次へ ▶</button>
+    </div>
+</div>
+
+<script>
+// データ定義
+const sections = [
+    {
+        id: 'A', name: 'A. 歯科医師に求められる基本的な資質と能力',
+        chapters: [
+            'A-1 歯科医師のプロフェッショナリズム',
+            'A-2 コミュニケーション能力',
+            'A-3 チーム医療',
+            'A-4 医療安全・感染対策',
+            'A-5 課題探求・解決能力',
+            'A-6 科学的探究',
+            'A-7 生涯学習',
+        ]
+    },
+    {
+        id: 'B', name: 'B. 社会と歯科医療',
+        chapters: [
+            'B-1 社会・環境と健康',
+            'B-2 健康と疾病・障害の概念',
+            'B-3 予防と健康増進',
+            'B-4 保健・医療・福祉の制度',
+            'B-5 地域医療と歯科医療',
+        ]
+    },
+    {
+        id: 'C', name: 'C. 生命科学',
+        chapters: [
+            'C-1 人体の構造',
+            'C-2 人体の機能',
+            'C-3 口腔・顎顔面の構造と機能',
+            'C-4 病因と病態',
+            'C-5 口腔疾患の病因と病態',
+            'C-6 薬物の作用と適正使用',
+            'C-7 口腔常在微生物と感染',
+            'C-8 生体防御と免疫',
+        ]
+    },
+    {
+        id: 'D', name: 'D. 歯科生体材料・器械',
+        chapters: [
+            'D-1 歯科生体材料',
+            'D-2 歯科器械',
+        ]
+    },
+    {
+        id: 'E', name: 'E. 臨床歯科医学',
+        chapters: [
+            'E-1 診察・検査・診断の基本',
+            'E-2 治療の基本',
+            'E-3 歯・歯髄・歯周組織の疾患',
+            'E-4 咬合・咀嚼の異常',
+            'E-5 歯の欠損・喪失',
+            'E-6 口腔粘膜の疾患',
+            'E-7 顎骨・唾液腺などの疾患',
+            'E-8 口腔顎顔面領域の外傷・骨折',
+            'E-9 口腔顎顔面領域の先天異常・発育異常',
+            'E-10 歯科麻酔と全身管理',
+            'E-11 高齢者歯科',
+            'E-12 障害者歯科',
+            'E-13 小児歯科',
+            'E-14 歯科放射線',
+        ]
+    }
+];
+
+// ローカルストレージ
+function load(key, def) {
+    try { return JSON.parse(localStorage.getItem(key)) ?? def; } catch { return def; }
+}
+function save(key, val) {
+    localStorage.setItem(key, JSON.stringify(val));
+}
+
+let completed = load('completed', {});
+let wrongs = load('wrongs', []);
+let wrongFilter = 'all';
+let reviewIndex = 0;
+
+// 進捗ページ描画
+function renderProgress() {
+    const container = document.getElementById('chapterSections');
+    container.innerHTML = '';
+    let total = 0, done = 0;
+
+    sections.forEach(sec => {
+        total += sec.chapters.length;
+        let secDone = sec.chapters.filter(c => completed[c]).length;
+        done += secDone;
+
+        const card = document.createElement('div');
+        card.className = 'section-card';
+
+        const pct = Math.round(secDone / sec.chapters.length * 100);
+        card.innerHTML = `
+            <div class="section-header" onclick="toggleSection(this)">
+                <span>${sec.name}</span>
+                <span>${secDone}/${sec.chapters.length} <span class="arrow">▼</span></span>
+            </div>
+            <div class="chapter-list">
+                <div class="progress-bar-wrap" style="margin:8px 16px; height:8px;">
+                    <div class="progress-bar" style="width:${pct}%"></div>
+                </div>
+                ${sec.chapters.map(c => `
+                    <div class="chapter-item ${completed[c] ? 'done' : ''}" id="item-${CSS.escape(c)}">
+                        <input type="checkbox" id="chk-${CSS.escape(c)}" ${completed[c] ? 'checked' : ''}
+                            onchange="toggleChapter('${c.replace(/'/g,"\\'")}')">
+                        <label for="chk-${CSS.escape(c)}">${c}</label>
+                    </div>
+                `).join('')}
+            </div>
+        `;
+        container.appendChild(card);
+    });
+
+    const pct = total > 0 ? Math.round(done / total * 100) : 0;
+    document.getElementById('totalBar').style.width = pct + '%';
+    document.getElementById('totalText').textContent = `${done} / ${total} 章完了 (${pct}%)`;
+}
+
+function toggleSection(header) {
+    header.classList.toggle('open');
+    header.nextElementSibling.classList.toggle('open');
+}
+
+function toggleChapter(name) {
+    completed[name] = !completed[name];
+    save('completed', completed);
+    renderProgress();
+}
+
+// 間違い問題
+function addWrong() {
+    const num = document.getElementById('qNum').value.trim();
+    const q = document.getElementById('qText').value.trim();
+    const a = document.getElementById('aText').value.trim();
+    if (!q) { alert('問題文を入力してください'); return; }
+
+    wrongs.push({ id: Date.now(), num, q, a, mastered: false });
+    save('wrongs', wrongs);
+    document.getElementById('qNum').value = '';
+    document.getElementById('qText').value = '';
+    document.getElementById('aText').value = '';
+    renderWrongs();
+}
+
+function setFilter(f, btn) {
+    wrongFilter = f;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderWrongs();
+}
+
+function renderWrongs() {
+    const list = document.getElementById('wrongList');
+    let filtered = wrongs;
+    if (wrongFilter === 'active') filtered = wrongs.filter(w => !w.mastered);
+    if (wrongFilter === 'mastered') filtered = wrongs.filter(w => w.mastered);
+
+    if (filtered.length === 0) {
+        list.innerHTML = '<div class="empty-msg">📭 問題がありません</div>';
+        return;
+    }
+
+    list.innerHTML = filtered.map(w => `
+        <div class="wrong-card ${w.mastered ? 'mastered' : ''}">
+            <div class="q-num">❌ ${w.num || '番号なし'} ${w.mastered ? '✅ 習得済み' : ''}</div>
+            <div class="q-text">${w.q}</div>
+            ${w.a ? `<div class="a-text">💡 ${w.a}</div>` : ''}
+            <div class="card-actions">
+                <button class="btn-mastered" onclick="toggleMastered(${w.id})">
+                    ${w.mastered ? '↩ 未習得に戻す' : '✅ 習得済みにする'}
+                </button>
+                <button class="btn-delete" onclick="deleteWrong(${w.id})">🗑 削除</button>
+            </div>
+        </div>
+    `).join('');
+}
+
+function toggleMastered(id) {
+    const w = wrongs.find(x => x.id === id);
+    if (w) { w.mastered = !w.mastered; save('wrongs', wrongs); renderWrongs(); }
+}
+
+function deleteWrong(id) {
+    if (!confirm('削除しますか？')) return;
+    wrongs = wrongs.filter(x => x.id !== id);
+    save('wrongs', wrongs);
+    renderWrongs();
+}
+
+// 復習ページ
+function renderReview() {
+    const active = wrongs.filter(w => !w.mastered);
+    const container = document.getElementById('reviewContainer');
+    const prog = document.getElementById('reviewProgress');
+
+    if (active.length === 0) {
+        container.innerHTML = '<div class="review-card"><div class="q-body">🎉 復習する問題がありません！<br>間違い問題を追加してください。</div></div>';
+        prog.textContent = '';
+        return;
+    }
+
+    if (reviewIndex >= active.length) reviewIndex = 0;
+    const w = active[reviewIndex];
+    prog.textContent = `${reviewIndex + 1} / ${active.length} 問`;
+
+    container.innerHTML = `
+        <div class="review-card">
+            <div class="q-label">❌ ${w.num || '番号なし'}</div>
+            <div class="q-body">${w.q}</div>
+            <button class="btn-show-answer" onclick="showAnswer(this)">💡 答えを見る</button>
+            <div class="answer-box">${w.a || '解説なし'}</div>
+        </div>
+    `;
+}
+
+function showAnswer(btn) {
+    btn.nextElementSibling.style.display = 'block';
+    btn.style.display = 'none';
+}
+
+function nextReview() {
+    const active = wrongs.filter(w => !w.mastered);
+    if (active.length === 0) return;
+    reviewIndex = (reviewIndex + 1) % active.length;
+    renderReview();
+}
+
+function prevReview() {
+    const active = wrongs.filter(w => !w.mastered);
+    if (active.length === 0) return;
+    reviewIndex = (reviewIndex - 1 + active.length) % active.length;
+    renderReview();
+}
+
+// ページ切り替え
+function showPage(id) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    event.target.classList.add('active');
+    if (id === 'review') { reviewIndex = 0; renderReview(); }
+    if (id === 'wrong') renderWrongs();
+    if (id === 'progress') renderProgress();
+}
+
+// 初期化
+renderProgress();
+renderWrongs();
+</script>
+</body>
+</html>
